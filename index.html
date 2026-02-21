@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepTracker Pro | Kishore Grow Apps</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        body { background: #030712; color: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(17, 24, 39, 0.7); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.05); }
+        .branding-text { background: linear-gradient(90deg, #10b981, #3b82f6, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .currency-select { background: #111827; border: 1px solid #1f2937; color: #10b981; font-weight: 800; border-radius: 8px; padding: 4px 8px; font-size: 10px; outline: none; }
+    </style>
+</head>
+<body class="min-h-screen pb-24">
+
+    <div class="sticky top-0 z-50 bg-gray-950/80 backdrop-blur-md border-b border-white/5 px-4 py-3 flex justify-between items-center">
+        <div>
+            <p class="text-[8px] tracking-[0.3em] text-slate-500 font-bold uppercase">System Architecture</p>
+            <h1 class="branding-text text-sm font-extrabold italic">KISHORE GROW APPS</h1>
+        </div>
+        <select id="global-currency" onchange="changeCurrency()" class="currency-select">
+            <option value="₹">INR (₹)</option>
+            <option value="$">USD ($)</option>
+            <option value="€">EUR (€)</option>
+            <option value="£">GBP (£)</option>
+            <option value="¥">JPY (¥)</option>
+            <option value="A$">AUD (A$)</option>
+            <option value="C$">CAD (C$)</option>
+            <option value="CHF">CHF (Fr)</option>
+            <option value="AED">AED (د.إ)</option>
+            <option value="SAR">SAR (ر.س)</option>
+            <option value="S$">SGD (S$)</option>
+            <option value="₿">BTC (₿)</option>
+        </select>
+    </div>
+
+    <div class="max-w-md mx-auto px-4 mt-6">
+        
+        <div class="bg-gradient-to-br from-gray-800 to-black rounded-[2.5rem] p-8 shadow-2xl mb-6 border border-white/10 relative">
+            <p class="text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">Live Balance</p>
+            <h2 id="balance-display" class="text-4xl font-extrabold text-white">₹0.00</h2>
+            <div class="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-white/5">
+                <div>
+                    <p class="text-[9px] text-emerald-500 font-bold uppercase">Total Capital</p>
+                    <p id="base-display" class="text-md font-bold text-slate-300">₹0</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[9px] text-rose-500 font-bold uppercase">Total Deducted</p>
+                    <p id="expense-display" class="text-md font-bold text-slate-300">₹0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 mb-6">
+            <h4 class="text-[9px] font-black text-slate-500 uppercase mb-3 tracking-widest">1. Initialize Capital</h4>
+            <div class="flex gap-2">
+                <input type="number" id="initial-input" placeholder="Opening Balance" class="w-full bg-black/50 border border-slate-800 rounded-2xl p-4 text-sm outline-none focus:border-emerald-500">
+                <button onclick="setInitial()" class="bg-emerald-500 text-black font-black px-6 rounded-2xl hover:bg-white transition-all">SET</button>
+            </div>
+        </div>
+
+        <div class="glass rounded-[2rem] p-6 mb-8 border-b-2 border-emerald-500/20">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-extrabold">2. Itemized Spending</h3>
+                <button onclick="addNewRow()" class="text-[10px] bg-slate-800 px-3 py-1 rounded-full text-emerald-400 font-bold">+ Add Line</button>
+            </div>
+            
+            <div id="item-input-container" class="space-y-3 mb-6">
+                <div class="flex gap-2 item-entry">
+                    <input type="text" placeholder="Item (e.g. Milk)" class="w-2/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-name outline-none">
+                    <input type="number" placeholder="Cost" class="w-1/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-cost outline-none">
+                </div>
+            </div>
+
+            <button onclick="processTransaction()" class="w-full bg-white text-black font-black py-4 rounded-2xl hover:bg-emerald-400 transition-all shadow-xl">
+                DEDUCT TOTAL BILL
+            </button>
+        </div>
+
+        <div class="flex justify-between items-center mb-4 px-2">
+            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest">Spending Intelligence</h3>
+            <button onclick="resetData()" class="text-rose-500 text-[9px] font-black tracking-widest uppercase">Clear System</button>
+        </div>
+
+        <div id="log-container" class="space-y-4">
+            </div>
+    </div>
+
+    <script>
+        let state = JSON.parse(localStorage.getItem('deep_pro_kishore')) || { 
+            base: 0, 
+            logs: [], 
+            currency: '₹' 
+        };
+
+        function setInitial() {
+            const val = parseFloat(document.getElementById('initial-input').value);
+            if(isNaN(val)) return;
+            state.base = val;
+            save();
+            document.getElementById('initial-input').value = '';
+        }
+
+        function changeCurrency() {
+            state.currency = document.getElementById('global-currency').value;
+            save();
+        }
+
+        function addNewRow() {
+            const container = document.getElementById('item-input-container');
+            const div = document.createElement('div');
+            div.className = "flex gap-2 item-entry";
+            div.innerHTML = `
+                <input type="text" placeholder="Item" class="w-2/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-name outline-none">
+                <input type="number" placeholder="Cost" class="w-1/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-cost outline-none">
+            `;
+            container.appendChild(div);
+        }
+
+        function processTransaction() {
+            const names = document.querySelectorAll('.i-name');
+            const costs = document.querySelectorAll('.i-cost');
+            let items = [];
+            let total = 0;
+
+            names.forEach((n, i) => {
+                const cost = parseFloat(costs[i].value);
+                if(n.value && !isNaN(cost)) {
+                    items.push({ name: n.value, cost: cost });
+                    total += cost;
+                }
+            });
+
+            if(items.length === 0) return;
+
+            state.logs.push({
+                id: Date.now(),
+                items: items,
+                total: total,
+                date: new Date().toLocaleDateString('en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'})
+            });
+
+            document.getElementById('item-input-container').innerHTML = `
+                <div class="flex gap-2 item-entry">
+                    <input type="text" placeholder="Item" class="w-2/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-name outline-none">
+                    <input type="number" placeholder="Cost" class="w-1/3 bg-black/50 border border-slate-800 rounded-xl p-3 text-xs i-cost outline-none">
+                </div>
+            `;
+            save();
+        }
+
+        function deleteLog(id) {
+            state.logs = state.logs.filter(l => l.id !== id);
+            save();
+        }
+
+        function save() {
+            localStorage.setItem('deep_pro_kishore', JSON.stringify(state));
+            render();
+        }
+
+        function render() {
+            const curr = state.currency;
+            document.getElementById('global-currency').value = curr;
+            
+            const totalSpent = state.logs.reduce((acc, l) => acc + l.total, 0);
+            const balance = state.base - totalSpent;
+
+            document.getElementById('balance-display').innerText = `${curr}${balance.toLocaleString()}`;
+            document.getElementById('base-display').innerText = `${curr}${state.base.toLocaleString()}`;
+            document.getElementById('expense-display').innerText = `${curr}${totalSpent.toLocaleString()}`;
+
+            const container = document.getElementById('log-container');
+            container.innerHTML = '';
+
+            state.logs.slice().reverse().forEach(log => {
+                const card = document.createElement('div');
+                card.className = "glass rounded-3xl overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500";
+                
+                let itemsHtml = log.items.map(it => `
+                    <div class="flex justify-between py-2 border-b border-white/5">
+                        <span class="text-[11px] text-slate-400 font-medium">${it.name}</span>
+                        <span class="text-[11px] font-bold text-slate-200">${curr}${it.cost.toLocaleString()}</span>
+                    </div>
+                `).join('');
+
+                card.innerHTML = `
+                    <div class="px-5 py-3 bg-white/5 flex justify-between items-center">
+                        <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest">${log.date}</span>
+                        <button onclick="deleteLog(${log.id})" class="text-slate-600 hover:text-rose-500 transition-colors"><i class="fa-solid fa-trash-can text-[10px]"></i></button>
+                    </div>
+                    <div class="px-5 pb-5 pt-2">
+                        ${itemsHtml}
+                        <div class="flex justify-between mt-4">
+                            <span class="text-[10px] font-black text-emerald-500 uppercase">Trip Total</span>
+                            <span class="text-sm font-black text-white">${curr}${log.total.toLocaleString()}</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function resetData() { if(confirm("System reset?")) { state = {base:0, logs:[], currency:'₹'}; save(); } }
+
+        render();
+    </script>
+</body>
+</html>
